@@ -27,20 +27,24 @@ import java.util.Map;
 
 public class ContactAdmin extends AppCompatActivity {
 
-    EditText nameEdit;
-    EditText subjectEdit;
-    EditText messageEdit;
-    EditText emailEdit;
+    // in a more professional scenario, this would send to an email rather than the database
 
-    private FirebaseFirestore db;
-    private static final String TAG = "ContactAdmin";
+    EditText nameEdit; // name text edit
+    EditText subjectEdit; // subject text edit
+    EditText messageEdit; // message text edit
+    EditText emailEdit; // email text edit
 
+    private FirebaseFirestore db; // firestore database
+    private static final String TAG = "ContactAdmin"; // for LOG
+
+    // basically the main() method, put everything that actually runs in here
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_contact_admin);
 
+        // go back to home
         ImageButton backButton = findViewById(R.id.back_button);
         backButton.setOnClickListener(view -> finish());
 
@@ -51,6 +55,7 @@ public class ContactAdmin extends AppCompatActivity {
         });
 
         db = FirebaseFirestore.getInstance();
+        // send to database
         findViewById(R.id.send_button).setOnClickListener(
                 new View.OnClickListener(){
 
@@ -68,8 +73,9 @@ public class ContactAdmin extends AppCompatActivity {
                         emailEdit = findViewById(R.id.email);
                         String email = emailEdit.getText().toString();
 
-                        String[] info = {name, email, subject,message};
+                        String[] info = {name, email, subject,message}; // array to send info
 
+                        // require information to be entered if empty
                         if(name.isEmpty() || message.isEmpty() || email.isEmpty()){
                             Toast.makeText(getApplicationContext(), "Please enter the information", Toast.LENGTH_SHORT).show();
                         } else {
@@ -80,6 +86,7 @@ public class ContactAdmin extends AppCompatActivity {
 
     }
 
+    // submit report to database
     public void submitReport(String[] info){
         Map<String, Object> contact_admin = new HashMap<>();
         contact_admin.put("name", info[0]);
