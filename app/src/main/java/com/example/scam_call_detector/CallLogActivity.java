@@ -293,6 +293,7 @@ public class CallLogActivity extends AppCompatActivity {
     @SuppressLint("Range")
     public String getContact(String phoneNumber) {
         phoneNumber = phoneNumber.replaceAll("[^0-9]", "");
+        phoneNumber = "1" + phoneNumber;
         String number = "";
         String name = "";
         ContentResolver cr = getContentResolver();
