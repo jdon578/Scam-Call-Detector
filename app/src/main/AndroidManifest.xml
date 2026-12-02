@@ -65,10 +65,6 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".VoicemailList"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
             android:name=".InformationCards"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

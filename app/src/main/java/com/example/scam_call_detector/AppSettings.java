@@ -87,9 +87,4 @@ public class AppSettings extends AppCompatActivity {
         Intent contactAdminIntent = new Intent(this, ContactAdmin.class);
         startActivity(contactAdminIntent);
     }
-
-    private void voicemails(){
-        Intent voicemailIntent = new Intent(this, VoicemailList.class);
-        startActivity(voicemailIntent);
-    }
 }
