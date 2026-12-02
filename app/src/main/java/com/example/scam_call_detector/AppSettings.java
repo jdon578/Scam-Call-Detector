@@ -13,7 +13,9 @@ import com.example.scam_call_detector.databinding.ActivityAppSettingsBinding;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class AppSettings extends AppCompatActivity {
-    BottomNavigationView bottomNav;
+    BottomNavigationView bottomNav; // bottom navigation bar
+
+    // basically the main() method, put everything that actually runs in here
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -24,6 +26,7 @@ public class AppSettings extends AppCompatActivity {
         binding.fab.setOnClickListener(
                 view -> contactAdmin());
 
+        // select settings button, switch to different activities
         bottomNav = findViewById(R.id.bottomNavigationView);
         bottomNav.setSelectedItemId(R.id.action_settings);
 
@@ -48,13 +51,13 @@ public class AppSettings extends AppCompatActivity {
             return false;
         });
 
-//        setContentView(R.layout.activity_settings);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
 
+        // go to separate settings pages
         findViewById(R.id.view_scam_numbers).setOnClickListener(
                 v -> scamNumbers());
         findViewById(R.id.contact_filter).setOnClickListener(
@@ -65,21 +68,25 @@ public class AppSettings extends AppCompatActivity {
         );
     }
 
+    // go to scam numbers page
     private void scamNumbers(){
         Intent scamNumbersIntent = new Intent(this, ViewScamNumbers.class);
         startActivity(scamNumbersIntent);
     }
 
+    // go to contact filter page
     private void contactFilter(){
         Intent contactsIntent = new Intent(this, ContactFilter.class);
         startActivity(contactsIntent);
     }
 
+    // go to call logs
     private void callLog(){
         Intent callLogIntent = new Intent(this, CallLogActivity.class);
         startActivity(callLogIntent);
     }
 
+    // go to contact admin
     private void contactAdmin(){
         Intent contactAdminIntent = new Intent(this, ContactAdmin.class);
         startActivity(contactAdminIntent);

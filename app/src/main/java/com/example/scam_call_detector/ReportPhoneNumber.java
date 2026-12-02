@@ -1,7 +1,5 @@
 package com.example.scam_call_detector;
 
-import static com.google.common.base.Predicates.equalTo;
-
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -32,21 +30,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Random;
-import java.util.concurrent.Executor;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import android.content.Intent;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.example.scam_call_detector.databinding.ActivityReportPhoneNumberBinding;
-import com.twilio.http.HttpClient;
 
 import org.json.JSONObject;
 
 import okhttp3.Call;
 import okhttp3.Callback;
-import okhttp3.OkHttp;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -63,20 +55,20 @@ import com.google.i18n.phonenumbers.geocoding.PhoneNumberOfflineGeocoder;
 
 public class ReportPhoneNumber extends AppCompatActivity {
 
-    private static final String TAG = "ReportPhoneNumber";
-    //Button submit;'
-    private FirebaseFirestore db;
-    BottomNavigationView bottomNav;
+    private static final String TAG = "ReportPhoneNumber"; // for the LOGS when using database calls
+    private FirebaseFirestore db; // firestore database
+    BottomNavigationView bottomNav; // bottom navigation
 
-    EditText phoneNumberEdit;
-    Spinner numberTypeEdit;
-    Spinner scamTypeEdit;
-    EditText otherEdit;
+    EditText phoneNumberEdit; // phone number text edit
+    Spinner numberTypeEdit; // number type dropdown
+    Spinner scamTypeEdit; // scam type dropdown
+    EditText otherEdit; // other information text edit
 
-    private final OkHttpClient client = new OkHttpClient();
-    private static final String API_TOKEN = "6mxdtn5wck20glbyz4j1pq3s7e9fio";
-    ExecutorService executorService = Executors.newSingleThreadExecutor();
+    private final OkHttpClient client = new OkHttpClient(); // https get connection for global scam database
+    private static final String API_TOKEN = "6mxdtn5wck20glbyz4j1pq3s7e9fio"; // api token for global scam database
+    // if you are not able to fetch anymore for some reason, go to https://scamsearch.io/ and sign up for your own token
 
+    // basically the main() method, put everything that actually runs in here
     @Override
     protected void onCreate(Bundle savedInstanceState) {
 
@@ -90,6 +82,7 @@ public class ReportPhoneNumber extends AppCompatActivity {
 
         bottomNav = findViewById(R.id.bottomNavigationView);
 
+        // bottom nav, allows switching to other pages
         bottomNav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
 
@@ -116,25 +109,27 @@ public class ReportPhoneNumber extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
-        //submit.findViewById(R.id.submit_phone);
-        //submit.setOnClickListener(view -> switchActivities());
 
-        bottomNav.setSelectedItemId(R.id.report_phone_number);
-        db = FirebaseFirestore.getInstance();
+        bottomNav.setSelectedItemId(R.id.report_phone_number); // report has a darker background since it's selected
+        db = FirebaseFirestore.getInstance(); // getting the firestore database from firebase
 
+        // if the report button in call logs is clicked, auto-fill phone number
         String phoneNumber = getIntent().getStringExtra("phoneNumber");
         phoneNumberEdit = findViewById(R.id.phone_number);
         phoneNumberEdit.setText(phoneNumber, TextView.BufferType.EDITABLE);
 
 
+        // submitting information
         findViewById(R.id.submit_phone).setOnClickListener(
                 new View.OnClickListener(){
 
                     @Override
                     public void onClick(View v) {
+                        // get phone number
                         phoneNumberEdit = findViewById(R.id.phone_number);
                         String phoneNumber = phoneNumberEdit.getText().toString();
 
+                        // verify phone number is valid according to US standards (10 numbers, etc)
                         PhoneNumberUtil phoneUtil = PhoneNumberUtil.getInstance();
                         Phonenumber.PhoneNumber phoneNumberObj = null;
                         try {
@@ -149,31 +144,40 @@ public class ReportPhoneNumber extends AppCompatActivity {
                             return;
                         }
 
+                        // get phone number type
                         numberTypeEdit = findViewById(R.id.number_type);
                         String numberType = numberTypeEdit.getSelectedItem().toString();
+                        // get scam type
                         scamTypeEdit = findViewById(R.id.scam_type);
                         String scamType = scamTypeEdit.getSelectedItem().toString();
+                        // get location from phone number area code
                         String location = getLocation(phoneNumber);
+                        // get other information
                         otherEdit = findViewById(R.id.other_information);
                         String other = otherEdit.getText().toString();
+                        // put into array for submission
                         String[] info = {phoneNumber, scamType, location, other, numberType, ""};
 
+                        // if text input is empty, give error
                         if(phoneNumber.isEmpty() || other.isEmpty()){
                             Toast.makeText(getApplicationContext(), "Please enter the data", Toast.LENGTH_SHORT).show();
                         } else {
+                            // http get request from scam database to verify phone number is previously reported as scam
                             String url = "https://scamsearch.io/api/search";
                             String type = "phone";
                             String encodedQuery = "";
+                            // checking android version, add phone number
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                 encodedQuery = URLEncoder.encode(phoneNumber, StandardCharsets.UTF_8);
                             }
+                            // format url to include url, phone number, type, and api token
                             String fullUrl = String.format("%s?search=%s&type=%s&api_token=%s", url, encodedQuery, type, API_TOKEN);
-                            Request request = new Request.Builder().url(fullUrl).build();
+                            Request request = new Request.Builder().url(fullUrl).build(); // full http request
 
-                            Map<String, Object> verified = new HashMap<>();
-                            verified.put("phoneNumber", phoneNumber);
+                            // asynchronus request
                             client.newCall(request).enqueue(new Callback() {
                                 @Override
+                                // if request doesn't go through
                                 public void onFailure(@NonNull Call call, @NonNull IOException e) {
                                     e.printStackTrace();
                                     runOnUiThread(() ->
@@ -181,8 +185,10 @@ public class ReportPhoneNumber extends AppCompatActivity {
                                     );
                                 }
 
+                                // if request goes through
                                 @Override
                                 public void onResponse(@NonNull Call call, @NonNull Response response) throws IOException {
+                                    // if successful and body is not null, put into info array for submission
                                     if (response.isSuccessful() && response.body() != null) {
                                         final String responseData = response.body().string();
                                         info[5] = responseData;
@@ -195,21 +201,6 @@ public class ReportPhoneNumber extends AppCompatActivity {
                                             isFound = false;
                                         }
 
-                                        verified.put("response", responseData);
-                                        db.collection("global_verified")
-                                                .document()
-                                                .set(verified)
-                                                .addOnCompleteListener(new OnCompleteListener<Void>() {
-                                                    @Override
-                                                    public void onComplete(@NonNull Task<Void> task) {
-                                                        Log.d(TAG, "write:onComplete");
-                                                        if(!task.isSuccessful()){
-                                                            Log.w(TAG, "write:onComplete:failed", task.getException());
-                                                            Snackbar.make(findViewById(R.id.submit_phone), "Unsuccessful " + task.getException(), Snackbar.LENGTH_SHORT).show();
-                                                        }
-                                                    }
-                                                });
-
                                         runOnUiThread(() ->
                                                 Toast.makeText(ReportPhoneNumber.this, "Request received", Toast.LENGTH_SHORT).show()
                                         );
@@ -220,9 +211,9 @@ public class ReportPhoneNumber extends AppCompatActivity {
                         }
                     }
                 });
-        //findViewById(R.id.submit_phone).setOnClickListener(view -> finish());
     }
 
+    // submit report to firestore database
     public void submitReport(String[] info, boolean isFound ){
         Map<String, Object> phone_numbers = new HashMap<>();
         phone_numbers.put("phoneNumber", info[0]);
@@ -233,9 +224,9 @@ public class ReportPhoneNumber extends AppCompatActivity {
         phone_numbers.put("status", "pending");
         phone_numbers.put("globalStatus", info[5]); // change with global database verification
 
-
         DocumentReference pendingRef = db.collection("phone_numbers").document();
 
+        // send information to firestore database
         pendingRef.set(phone_numbers)
                 .addOnCompleteListener(this, new OnCompleteListener<Void>() {
                     @Override
@@ -336,8 +327,10 @@ public class ReportPhoneNumber extends AppCompatActivity {
         });
     }
 
+    // get location using google api
     public String getLocation(String phoneNumber) {
         String splitNumber = phoneNumber.substring(0, 3);
+        // potentially need more - research non-county area codes
         if(splitNumber.equals("844")){
             return "Toll-Free";
         } else if(splitNumber.equals("800")){
@@ -354,11 +347,13 @@ public class ReportPhoneNumber extends AppCompatActivity {
         return geocoder.getDescriptionForNumber(number, Locale.ENGLISH);
     }
 
+    // contact admin button
     private void contactAdmin(){
         Intent contactAdminIntent = new Intent(this, ContactAdmin.class);
         startActivity(contactAdminIntent);
     }
 
+    // show toast method (in case it's needed)
     private void showToast(String message) {
         runOnUiThread(() -> Toast.makeText(this, message, Toast.LENGTH_SHORT).show());
     }

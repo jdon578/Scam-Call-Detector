@@ -1,13 +1,10 @@
 package com.example.scam_call_detector;
 
 import android.Manifest;
-import android.annotation.SuppressLint;
 import android.app.role.RoleManager;
-import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
 import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Build;
@@ -15,8 +12,6 @@ import android.os.Bundle;
 
 import androidx.activity.EdgeToEdge;
 
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.Task;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import androidx.annotation.NonNull;
@@ -30,38 +25,16 @@ import androidx.navigation.NavController;
 import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 import androidx.navigation.fragment.NavHostFragment;
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.example.scam_call_detector.databinding.ActivityMainBinding;
-import com.google.android.material.card.MaterialCardView;
-import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.QueryDocumentSnapshot;
-import com.google.firebase.firestore.QuerySnapshot;
 
-import android.os.Handler;
-import android.os.Looper;
-import android.provider.CallLog;
-import android.provider.ContactsContract;
-import android.util.Log;
-import android.view.Gravity;
-import android.view.Menu;
 import android.view.MenuItem;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 
 import android.widget.Button;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.provider.Settings;
@@ -69,24 +42,24 @@ import android.provider.Settings;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final int PERMISSION_REQUEST_CODE = 123;
+    private static final int PERMISSION_REQUEST_CODE = 123; // code to request permissions
 
-    private AppBarConfiguration appBarConfiguration;
-    BottomNavigationView bottomNav;
+    private AppBarConfiguration appBarConfiguration; // nav ui
+    BottomNavigationView bottomNav; // bottom navigation
 
-    private static final String TAG = "MainActivity";
-    private FirebaseFirestore db;
-    private static final int REQUEST_CALL_SCREENING_ROLE = 1;
+    private static final String TAG = "MainActivity"; // for LOGS
+    private FirebaseFirestore db; // firestore database, not currently used but here if needed
+    private static final int REQUEST_CALL_SCREENING_ROLE = 1; // request code
 
-    private TextView scamBlockStatus;
-    private SharedPreferences blockedCallCount;
-    private TextView blockedCallCounts;
-    private Button scamBlockButton;
-    private boolean isScamBlockOn;
-    private SharedPreferences sharedPreferences;
-    private TextView informationLink;
+    private TextView scamBlockStatus; // scam block status text
+    private SharedPreferences blockedCallCount; // blocked call count preference
+    private TextView blockedCallCounts; // blocked call count text
+    private Button scamBlockButton; // scam block button
+    private boolean isScamBlockOn; // check if scam block is on through shared preference
+    private SharedPreferences sharedPreferences; // shared preferences across app
+    private TextView informationLink; // link to information activity
 
-
+    // basically the main() method, put everything that actually runs in here
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -95,6 +68,7 @@ public class MainActivity extends AppCompatActivity {
         ActivityMainBinding binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        // find homepage parts
         scamBlockStatus = findViewById(R.id.scam_block_status);
         blockedCallCount = getSharedPreferences("blocked_call_count", MODE_PRIVATE);
         blockedCallCounts = findViewById(R.id.blocked_call_count);
@@ -103,7 +77,7 @@ public class MainActivity extends AppCompatActivity {
         isScamBlockOn = sharedPreferences.getBoolean("isScamBlockOn", false);
         informationLink = findViewById(R.id.information_link);
 
-        updatePage();
+        updatePage(); // update with scam block status change
 
         scamBlockButton.setOnClickListener(v -> {
             isScamBlockOn = !isScamBlockOn;
@@ -115,6 +89,7 @@ public class MainActivity extends AppCompatActivity {
                 informationLink.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG
         );
 
+        // switch to information activity when clicked
         informationLink.setOnClickListener(v -> {
             switchToInfo();
         });
@@ -127,6 +102,7 @@ public class MainActivity extends AppCompatActivity {
         setSupportActionBar(binding.toolbar);
         getSupportActionBar().setDisplayShowTitleEnabled(false);
 
+        // fragments from initial app creation, will need to remove
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.nav_host_fragment_content_main);
 
@@ -137,9 +113,11 @@ public class MainActivity extends AppCompatActivity {
             NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
         }
 
+        // contact admin button (the mail icon)
         binding.fab.setOnClickListener(
                 view -> contactAdmin());
 
+        // select home button, switch to different activities
         bottomNav = findViewById(R.id.bottomNavigationView);
         bottomNav.setSelectedItemId(R.id.go_home);
 
@@ -168,12 +146,16 @@ public class MainActivity extends AppCompatActivity {
         });
 
 
+        // set database
         db = FirebaseFirestore.getInstance();
+
+        // request permissions
         requestCallScreeningRole();
         requestPermissions();
         requestOverlayPermission();
     }
 
+    // update the scam block information when app is opened
     private void updatePage(){
         blockedCallCounts.setText(String.valueOf(blockedCallCount.getInt("blocked_call_count", 0)) + " scam calls blocked");
         if(isScamBlockOn){
@@ -185,32 +167,32 @@ public class MainActivity extends AppCompatActivity {
             scamBlockButton.setText("TURN ON");
         }
     }
+
+    // switch to report phone number activity
     private void switchActivities(){
         Intent switchActivityIntent = new Intent(this, ReportPhoneNumber.class);
         startActivity(switchActivityIntent);
     }
 
-    private void switchToReportAuto(String phoneNumber){
-        Intent reportIntent = new Intent(this, ReportPhoneNumber.class);
-        reportIntent.putExtra("phoneNumber", phoneNumber);
-        startActivity(reportIntent);
-    }
-
+    // switch to information activity
     private void switchToInfo(){
         Intent switchActivityInfo = new Intent(this, InformationCards.class);
         startActivity(switchActivityInfo);
     }
 
+    // switch to contact admin activity
     private void contactAdmin(){
         Intent contactAdminIntent = new Intent(this, ContactAdmin.class);
         startActivity(contactAdminIntent);
     }
 
+    // switch to settings activity
     private void switchToSettings(){
         Intent settingsIntent = new Intent(this, AppSettings.class);
         startActivity(settingsIntent);
     }
 
+    // add menu to top, but there's nothing there so this could possibly be deleted
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         // Handle action bar item clicks here. The action bar will
@@ -228,6 +210,7 @@ public class MainActivity extends AppCompatActivity {
         return super.onOptionsItemSelected(item);
     }
 
+    // fragment stuff from initial app creation, can probably be deleted
     @Override
     public boolean onSupportNavigateUp() {
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
@@ -240,6 +223,7 @@ public class MainActivity extends AppCompatActivity {
         return handled || super.onSupportNavigateUp();
     }
 
+    // request call screening permission to allow incoming phone numbers to be read
     private void requestCallScreeningRole() {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -255,6 +239,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // request permission to have the "block number" overlay
     private void requestOverlayPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
             Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
@@ -264,7 +249,7 @@ public class MainActivity extends AppCompatActivity {
         //}
     }
 
-
+    // request rest of permissions
     private void requestPermissions() {
         // from GeeksforGeeks
         String[] permissions = {
@@ -290,9 +275,10 @@ public class MainActivity extends AppCompatActivity {
             );
         } //else {
             //Toast.makeText(this, "All permissions already granted", Toast.LENGTH_SHORT).show();
-        //}
+        //} // shows up every time app is opened, can include for debugging purposes (if needed)
     }
 
+    // check if all permissions have been requested, only after initial permission request
     @Override
     public void onRequestPermissionsResult(int requestCode,
                                            @NonNull String[] permissions,
