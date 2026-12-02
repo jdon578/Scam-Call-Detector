@@ -42,7 +42,6 @@ public class ViewScamNumbers extends AppCompatActivity {
     }
 
     public void getAllNumbers() {
-        // [START get_all_users]
         db.collection("phone_numbers")
                 .get()
                 .addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
@@ -51,7 +50,6 @@ public class ViewScamNumbers extends AppCompatActivity {
                         if (task.isSuccessful()) {
                             LinearLayout container = findViewById(R.id.scam_number_container);
                             for (QueryDocumentSnapshot document : task.getResult()) {
-//                                Log.d(TAG, document.getId() + " => " + document.getData());
                                 String phoneNumber = document.getString("phoneNumber");
                                 String location = document.getString("location");
                                 String scamType = document.getString("scamType");
@@ -129,6 +127,5 @@ public class ViewScamNumbers extends AppCompatActivity {
                         }
                     }
                 });
-        // [END get_all_users]
     }
 }

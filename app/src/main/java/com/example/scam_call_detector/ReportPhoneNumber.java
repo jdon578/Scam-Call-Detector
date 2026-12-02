@@ -75,6 +75,7 @@ public class ReportPhoneNumber extends AppCompatActivity {
 
     private final OkHttpClient client = new OkHttpClient();
     private static final String API_TOKEN = "6mxdtn5wck20glbyz4j1pq3s7e9fio";
+    ExecutorService executorService = Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -115,6 +116,8 @@ public class ReportPhoneNumber extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+        //submit.findViewById(R.id.submit_phone);
+        //submit.setOnClickListener(view -> switchActivities());
 
         bottomNav.setSelectedItemId(R.id.report_phone_number);
         db = FirebaseFirestore.getInstance();

@@ -60,9 +60,6 @@ public class AppSettings extends AppCompatActivity {
         findViewById(R.id.contact_filter).setOnClickListener(
                 v -> contactFilter()
         );
-        /*findViewById(R.id.voicemail_button).setOnClickListener(
-                v -> voicemails()
-        );*/
         findViewById(R.id.call_log).setOnClickListener(
                 v -> callLog()
         );

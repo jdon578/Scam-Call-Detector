@@ -23,9 +23,6 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.Task;
-import com.google.android.material.snackbar.Snackbar;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
@@ -92,7 +89,6 @@ public class IncomeCall extends CallScreeningService {
                 }
                 String standardNumber = phoneUtil.format(phoneNumberObj, PhoneNumberUtil.PhoneNumberFormat.E164);
                 incomeNumber = standardNumber;
-//                String countryCode = phoneUtil.getRegionCodeForCountryCode(phoneNumberObj.getCountryCode());
             } catch (NumberParseException e) {
                 e.printStackTrace();
                 return;
@@ -105,23 +101,6 @@ public class IncomeCall extends CallScreeningService {
             String IncomeNumberWithOut1 = String.valueOf(phoneNumberObj.getNationalNumber());
 
             List<String> numbers = Arrays.asList(IncomeNumberWith1, IncomeNumberWithOut1, incomeNumber);
-
-//            db.collection("blocked_numbers")
-//                    .whereIn("phoneNumber", numbers)
-//                    .get()
-//                    .addOnCompleteListener(task -> {
-//                        if (task.isSuccessful()) {
-//                            if(!task.getResult().isEmpty()){
-//                                Log.d("IncomeCall", "Blocked number found");
-//                                rejectCall(callDetails);
-//                            }
-//                        }
-//                        else{
-//                            Log.d("IncomeCall", "Blocked number not found");
-//                            acceptCall(callDetails);
-//                        }
-//                        checkScamTypeFromVerified(phoneNumber,numbers);
-//                    });
 
             boolean isBlocked = isBlocked(numbers);
             if(isBlocked){
@@ -153,16 +132,6 @@ public class IncomeCall extends CallScreeningService {
 
 
         }
-
-//        CallScreeningService.CallResponse response =
-//                new CallScreeningService.CallResponse.Builder()
-//                        .setDisallowCall(false)
-//                        .setRejectCall(false)
-//                        .setSkipCallLog(false)
-//                        .setSkipNotification(false)
-//                        .build();
-//
-//        respondToCall(callDetails, response);
     }
 
     public void showNotification(String phoneNumber, String scamType){

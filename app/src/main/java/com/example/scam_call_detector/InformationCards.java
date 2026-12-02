@@ -30,12 +30,8 @@ import com.google.android.material.card.MaterialCardView;
 
 public class InformationCards extends AppCompatActivity {
 
-//    ImageButton arrow;
-//    ConstraintLayout constraintLayout;
+
     LinearLayout container;
-//    LinearLayout layout;
-//    LinearLayout hidden;
-//    MaterialCardView card;
 
     BottomNavigationView bottomNav;
 
