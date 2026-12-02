@@ -58,7 +58,9 @@ public class IncomeCall extends CallScreeningService {
     private static final String API_TOKEN = "6mxdtn5wck20glbyz4j1pq3s7e9fio";
     private final OkHttpClient client = new OkHttpClient();
     private static final String TAG = "IncomeNumber";
-    private SharedPreferences sharedPreferences;
+    private SharedPreferences sharedPreferences; // persist after app close
+
+
     @Override
     public void onScreenCall(Call.Details callDetails) {
 
@@ -78,6 +80,7 @@ public class IncomeCall extends CallScreeningService {
             String phoneNumber = incomeNumber;
             db = FirebaseFirestore.getInstance();
 
+            // verify number is real, then get w/ & w/out leading 1
             PhoneNumberUtil phoneUtil = PhoneNumberUtil.getInstance();
             Phonenumber.PhoneNumber phoneNumberObj = null;
             try {
@@ -102,6 +105,7 @@ public class IncomeCall extends CallScreeningService {
 
             List<String> numbers = Arrays.asList(IncomeNumberWith1, IncomeNumberWithOut1, incomeNumber);
 
+            // check if either format blocked
             boolean isBlocked = isBlocked(numbers);
             if(isBlocked){
                 showNotification(phoneNumber, "blocked");
@@ -129,11 +133,10 @@ public class IncomeCall extends CallScreeningService {
 
             List<String> inComingNumbers = Arrays.asList( incomeNumber,IncomeNumberWith1, IncomeNumberWithOut1);
 
-
-
         }
     }
 
+    // notification shown if number blocked
     public void showNotification(String phoneNumber, String scamType){
         NotificationManager manager = getSystemService (NotificationManager.class);
         if(manager == null){
@@ -168,13 +171,14 @@ public class IncomeCall extends CallScreeningService {
     @SuppressLint("Range")
     private ArrayList<String> getContactList(){
         ContentResolver cr = getContentResolver();
+        // load all contacts
         Cursor cur = cr.query(ContactsContract.Contacts.CONTENT_URI, null, null,
                 null, null);
         if (cur.getCount() > 0) {
             ArrayList<String> numbers = new ArrayList<>();
+
             while (cur.moveToNext()) {
                 @SuppressLint("Range") String id = cur.getString(cur.getColumnIndex(ContactsContract.Contacts._ID));
-
                 if (Integer.parseInt(cur.getString(
                         cur.getColumnIndex(ContactsContract.Contacts.HAS_PHONE_NUMBER))) > 0) {
                     Cursor nCur = cr.query(
@@ -228,7 +232,7 @@ public class IncomeCall extends CallScreeningService {
 
     }
 
-
+    // this builds pop up in center of screen shown when scam detected
     public void scamOverlay(String phoneNumber, String scamType){
 
         Intent intent = new Intent(IncomeCall.this, ScamOverlayService.class);
@@ -329,6 +333,8 @@ public class IncomeCall extends CallScreeningService {
         return new JSONArray();
     }
 
+    // checks if the number is also in blocked numbers
+    // numbers here is a list of the incoming number with & without leading 1
     private boolean isBlocked(List<String> numbers){
         String[] keys = {"blocked_numbers", "blocked_contact_numbers"};
         for(String key : keys){
