@@ -1,41 +1,24 @@
 package com.example.scam_call_detector;
 
-import android.Manifest;
 import android.annotation.SuppressLint;
-import android.app.role.RoleManager;
 import android.content.ContentResolver;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 
 import androidx.activity.EdgeToEdge;
 
 import com.example.scam_call_detector.databinding.ActivityCallLogBinding;
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.Task;
-import com.google.android.material.bottomnavigation.BottomNavigationView;
-
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.navigation.NavController;
-import androidx.navigation.ui.AppBarConfiguration;
-import androidx.navigation.ui.NavigationUI;
-import androidx.navigation.fragment.NavHostFragment;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.QueryDocumentSnapshot;
-import com.google.firebase.firestore.QuerySnapshot;
 
 import android.os.Handler;
 import android.os.Looper;
@@ -43,37 +26,27 @@ import android.provider.CallLog;
 import android.provider.ContactsContract;
 import android.util.Log;
 import android.view.Gravity;
-import android.view.Menu;
-import android.view.MenuItem;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.provider.Settings;
 
 public class CallLogActivity extends AppCompatActivity {
 
-    private static final int PERMISSION_REQUEST_CODE = 123;
+    private static final String TAG = "CallLogActivity"; // for LOGS
+    private FirebaseFirestore db; // firestore database
 
-    private static final String TAG = "CallLogActivity";
-    private FirebaseFirestore db;
-    private static final int REQUEST_CALL_SCREENING_ROLE = 1;
+    private SwipeRefreshLayout swipeRefreshLayout; // to refresh the call logs
 
-    private SwipeRefreshLayout swipeRefreshLayout;
-
+    // basically the main() method, put everything that actually runs in here
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -88,6 +61,7 @@ public class CallLogActivity extends AppCompatActivity {
             return insets;
         });
 
+        // refresh call logs
         swipeRefreshLayout = findViewById(R.id.swipe_refresh);
 
         swipeRefreshLayout.setOnRefreshListener(new SwipeRefreshLayout.OnRefreshListener() {
@@ -97,13 +71,14 @@ public class CallLogActivity extends AppCompatActivity {
             }
         });
 
-        db = FirebaseFirestore.getInstance();
+        db = FirebaseFirestore.getInstance(); // firestore database
 
         getCallLogs();
 
-        findViewById(R.id.back_arrow).setOnClickListener(v -> finish());
+        findViewById(R.id.back_arrow).setOnClickListener(v -> finish()); // go back to settings
     }
 
+    // refresh call logs in case there are calls while using the app
     private void refreshScreen() {
         new Handler(Looper.getMainLooper()).postDelayed(new Runnable(){
             @Override
@@ -115,11 +90,14 @@ public class CallLogActivity extends AppCompatActivity {
         }, 3000);
     }
 
+    // goes to report phone number activity and auto filles with phone number
     private void switchToReportAuto(String phoneNumber){
         Intent reportIntent = new Intent(this, ReportPhoneNumber.class);
         reportIntent.putExtra("phoneNumber", phoneNumber);
         startActivity(reportIntent);
     }
+
+    // get all call logs
     private void getCallLogs(){
         Uri callUri = CallLog.Calls.CONTENT_URI;
 
@@ -135,8 +113,9 @@ public class CallLogActivity extends AppCompatActivity {
         LinearLayout container = findViewById(R.id.call_log_container);
         container.removeAllViews();
 
-        int index = 0;
+        int index = 0; // index of where the cursor is in call logs
 
+        // getting the call logs and going through
         try (Cursor cursor = contentResolver.query(callUri, callLogs, null, null, null)){
             if (cursor == null){
                 Log.e(TAG, "Cursor is null");
@@ -147,17 +126,20 @@ public class CallLogActivity extends AppCompatActivity {
             int dateID = cursor.getColumnIndex(CallLog.Calls.DATE);
             int durationID = cursor.getColumnIndex(CallLog.Calls.DURATION);
 
+            // only get 10 call logs at a time
             while(cursor.moveToNext() && index < 10){
                 String phoneNumber = cursor.getString(numberID);
                 String callType = cursor.getString(typeID);
                 String callDate = cursor.getString(dateID);
                 String callDuration = cursor.getString(durationID);
 
+                // all this to convert to a normal day time format
                 Date callDayTime = new Date(Long.parseLong(callDate));
                 LocalDateTime dateTime = callDayTime.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
                 DateTimeFormatter callDayTimeFormatted = DateTimeFormatter.ofPattern("MM-dd-yyyy hh:mm a");
                 String finalCallDate = dateTime.format(callDayTimeFormatted);
 
+                // convert call duration from purely seconds to hour:min:sec instead
                 int durINT = Integer.parseInt(callDuration);
                 int hour = 0;
                 int min = 0;
@@ -172,7 +154,8 @@ public class CallLogActivity extends AppCompatActivity {
                 }
                 sec = durINT;
 
-                String dir = "UNKNOWN";
+                // if call was accepted, rejected, etc
+                String dir = "UNKNOWN"; // if call is auto-blocked (usually)
                 int dircode = Integer.parseInt(callType);
                 switch (dircode) {
                     case CallLog.Calls.OUTGOING_TYPE:
@@ -189,6 +172,7 @@ public class CallLogActivity extends AppCompatActivity {
                         break;
                 }
 
+                // add each individual call log info to a card, then to layout
                 MaterialCardView card =
                         new MaterialCardView(
                                 CallLogActivity.this);
@@ -199,34 +183,29 @@ public class CallLogActivity extends AppCompatActivity {
                 layout.setGravity(Gravity.CENTER_VERTICAL);
                 layout.setPadding(20, 20, 20, 20);
 
-                // get verified phone numbers
-//                db = FirebaseFirestore.getInstance();
-
-                Map<String, Object> phone_numbers = new HashMap<>();
-                phone_numbers.put("phoneNumber", phoneNumber);
-
-                db.collection("incoming_calls")
-                        .document()
-                        .set(phone_numbers);
-
+                // set phone number info
                 TextView phoneText = new TextView(CallLogActivity.this);
                 phoneText.setText(phoneNumber);
                 phoneText.setTextSize(18);
 
+                // set type info
                 TextView typeText = new TextView(CallLogActivity.this);
                 typeText.setText("Type: " + dir);
                 typeText.setTextSize(18);
 
+                // set date info
                 TextView dateText  = new TextView(CallLogActivity.this);
                 dateText.setText("Date: " + finalCallDate);
                 dateText.setTextSize(18);
 
+                // set call duration info
                 TextView durationText  = new TextView(CallLogActivity.this);
                 @SuppressLint("DefaultLocale") String formatDuration = String.format("%02d:%02d:%02d", hour, min, sec);
                 durationText.setText("Duration: " + formatDuration);
                 durationText.setTextSize(18);
 
                 layout.addView(phoneText);
+                // if number is in contacts, add name to card
                 TextView nameText = new TextView(CallLogActivity.this);
                 String name = getContact(phoneNumber);
                 if(name != null){
@@ -238,6 +217,7 @@ public class CallLogActivity extends AppCompatActivity {
                 layout.addView(dateText);
                 layout.addView(durationText);
 
+                // if number is in the firestore database, add scam info and report button
                 db.collection("verified_numbers")
                         .whereEqualTo("phoneNumber", phoneNumber)
                         .get()
@@ -290,10 +270,12 @@ public class CallLogActivity extends AppCompatActivity {
         }
     }
 
+    // get contact info
     @SuppressLint("Range")
     public String getContact(String phoneNumber) {
         phoneNumber = phoneNumber.replaceAll("[^0-9]", "");
-        phoneNumber = "1" + phoneNumber;
+        // MAKE SURE PHONE NUMBERS ARE STANDARDIZED - NO 1 AT BEGINNING SO EVERYTHING CAN BE CHECKED CORRECTLY
+        // OR CHECK BACKWARDS, SO THAT 1 DOESNT HAVE TO BE CHECKED
         String number = "";
         String name = "";
         ContentResolver cr = getContentResolver();

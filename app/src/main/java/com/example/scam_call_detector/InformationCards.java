@@ -29,12 +29,10 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.card.MaterialCardView;
 
 public class InformationCards extends AppCompatActivity {
+    LinearLayout container; // cards container
+    BottomNavigationView bottomNav; // bottom navigation bar
 
-
-    LinearLayout container;
-
-    BottomNavigationView bottomNav;
-
+    // basically the main() method, put everything that actually runs in here
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -46,6 +44,7 @@ public class InformationCards extends AppCompatActivity {
             return insets;
         });
 
+        // change activity when selected
         bottomNav = findViewById(R.id.bottomNavigationView);
         bottomNav.setSelectedItemId(R.id.information);
 
@@ -73,6 +72,7 @@ public class InformationCards extends AppCompatActivity {
             return false;
         });
 
+        // search through the cards for keywords
         SearchView searchBar = findViewById(R.id.search_bar);
         searchBar.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override
@@ -92,28 +92,35 @@ public class InformationCards extends AppCompatActivity {
 
     }
 
+    // switch to report phone number
     private void switchActivities(){
         Intent switchActivityIntent = new Intent(this, ReportPhoneNumber.class);
         startActivity(switchActivityIntent);
     }
 
+    // switch to home
     private void switchToHome(){
         Intent switchActivityHome = new Intent(this, MainActivity.class);
         startActivity(switchActivityHome);
     }
 
+    // switch to settings
     private void switchToSettings(){
         Intent settingsIntent = new Intent(this, AppSettings.class);
         startActivity(settingsIntent);
     }
 
+    // populate container with all cards
     public void populate(String query){
         container = findViewById(R.id.info_container);
         container.removeAllViews();
+        // R.array values here are from the ScamTypes xml file
         populateList(R.array.ScamTypes, R.array.ScamTypesDESC,"Scam Types",false,query);
         populateList(R.array.protection, R.array.protectionDESC,"How to protect yourself?",false,query);
         populateList(R.array.Resources, R.array.ResourcesDESC,"Useful Resources",true,query);
     }
+
+    // populate cards using information from xml file
     public void populateList(int Title, int Desc,String sectionTitleText, boolean showButton,String query){
         Resources res = getResources();
         String[] titles = res.getStringArray(Title);
@@ -121,6 +128,7 @@ public class InformationCards extends AppCompatActivity {
         String[] urls = res.getStringArray(R.array.ResourcesURL);
         container = findViewById(R.id.info_container);
 
+        // add info to cards
         MaterialCardView card =
                 new MaterialCardView(
                         InformationCards.this);
@@ -147,6 +155,7 @@ public class InformationCards extends AppCompatActivity {
         sectionTitle.setText(sectionTitleText);
         sectionTitle.setTextSize(20);
 
+        // drop downs
         Sectionarrow.setOnClickListener(view -> {
             if (hiddenSection.getVisibility() == MaterialCardView.VISIBLE) {
                 TransitionManager.beginDelayedTransition(card, new AutoTransition());
@@ -173,9 +182,6 @@ public class InformationCards extends AppCompatActivity {
         //section layer
         int count = 0;
         for(int i = 0; i < titles.length; i++) {
-//            MaterialCardView card =
-//                    new MaterialCardView(
-//                            InformationCards.this);
 
             String userInput = query.toLowerCase();
             if(userInput.length() > 0 && !titles[i].toLowerCase().contains(userInput)){
@@ -195,10 +201,6 @@ public class InformationCards extends AppCompatActivity {
             Titlelayout.setGravity(Gravity.CENTER_VERTICAL);
             Titlelayout.setPadding(20, 0, 20, 0);
 
-//            if(i % 2 == 0){
-//                Titlelayout.setBackgroundColor(Color.parseColor("#CE93D8"));
-//            }
-
             hidden.setOrientation(LinearLayout.VERTICAL);
             hidden.setGravity(Gravity.CENTER_VERTICAL);
             hidden.setPadding(20, 0, 20, 20);
@@ -211,7 +213,7 @@ public class InformationCards extends AppCompatActivity {
             desc.setText(Html.fromHtml(descs[i], Html.FROM_HTML_MODE_LEGACY));
             desc.setTextSize(16);
 
-            // currently -- when clicking, only activates last card?
+            // drop downs
             arrow.setOnClickListener(view -> {
                 if (hidden.getVisibility() == MaterialCardView.VISIBLE) {
                     TransitionManager.beginDelayedTransition(card, new AutoTransition());
@@ -274,7 +276,6 @@ public class InformationCards extends AppCompatActivity {
         if(count > 0){
             container.addView(card);
         }
-        //container.addView(card);
 
     }
 

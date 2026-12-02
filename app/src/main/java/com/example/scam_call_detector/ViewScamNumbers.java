@@ -21,9 +21,10 @@ import com.google.firebase.firestore.QuerySnapshot;
 
 public class ViewScamNumbers extends AppCompatActivity {
 
-    private static final String TAG = "MainActivity";
-    private FirebaseFirestore db;
+    private static final String TAG = "MainActivity"; // for LOG
+    private FirebaseFirestore db; // firestore database
 
+    // basically the main() method, put everything that actually runs in here
     @SuppressLint("MissingInflatedId")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,11 +37,12 @@ public class ViewScamNumbers extends AppCompatActivity {
             return insets;
         });
 
-        db = FirebaseFirestore.getInstance();
-        getAllNumbers();
-        findViewById(R.id.back_arrow).setOnClickListener(v -> finish());
+        db = FirebaseFirestore.getInstance(); // firestore database
+        getAllNumbers(); // get all scam numbers
+        findViewById(R.id.back_arrow).setOnClickListener(v -> finish()); // go back to settings
     }
 
+    // get all scam numbers and the info from the firestore database
     public void getAllNumbers() {
         db.collection("phone_numbers")
                 .get()
@@ -54,11 +56,11 @@ public class ViewScamNumbers extends AppCompatActivity {
                                 String location = document.getString("location");
                                 String scamType = document.getString("scamType");
                                 String numberType = document.getString("numberType");
-                                String nameAttached = document.getString("nameAttached");
                                 String other = document.getString("other");
                                 String status = document.getString("status");
                                 String globalStatus = document.getString("globalStatus");
 
+                                // add all information to a card
                                 com.google.android.material.card.MaterialCardView card =
                                         new com.google.android.material.card.MaterialCardView(
                                                 ViewScamNumbers.this);
@@ -72,10 +74,6 @@ public class ViewScamNumbers extends AppCompatActivity {
                                 TextView phoneText = new TextView(ViewScamNumbers.this);
                                 phoneText.setText(phoneNumber);
                                 phoneText.setTextSize(18);
-
-                                TextView nameText = new TextView(ViewScamNumbers.this);
-                                nameText.setText("Name: " + nameAttached);
-                                nameText.setTextSize(18);
 
                                 TextView typeText  = new TextView(ViewScamNumbers.this);
                                 typeText.setText("Scam Type: "+ scamType);
@@ -102,7 +100,6 @@ public class ViewScamNumbers extends AppCompatActivity {
                                 globalStatusText.setTextSize(18);
 
                                 layout.addView(phoneText);
-                                layout.addView(nameText);
                                 layout.addView(typeText);
                                 layout.addView(numberTypeText);
                                 layout.addView(locationText);
