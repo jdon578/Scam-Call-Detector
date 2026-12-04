@@ -233,7 +233,7 @@ public class ScamOverlayService extends Service {
         Notification notification = new NotificationCompat.Builder(this, channelId)
                 .setSmallIcon(R.drawable.ic_report_foreground)
                 .setContentTitle("Phone number flagged as scam")
-                .setContentText("Scam type:" + scamType)
+                .setContentText("Scam type: " + scamType)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setAutoCancel(true)
