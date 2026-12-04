@@ -6,7 +6,6 @@ import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.os.Bundle;
 import android.provider.ContactsContract;
-import android.util.Log;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -21,25 +20,27 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.QueryDocumentSnapshot;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.util.ArrayList;
+
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 
 
 public class ContactFilter extends AppCompatActivity {
 
-//    private FirebaseFirestore db;
-    private SharedPreferences sharedPreferences;
+    private SharedPreferences sharedPreferences; // store the data locally
 
+    /**
+     * Called when the activity is first created.
+     * @param savedInstanceState If the activity is being re-initialized after
+     *     previously being shut down then this Bundle contains the data it most
+     *     recently supplied in {@link #onSaveInstanceState}.  <b><i>Note: Otherwise it is null.</i></b>
+     *
+     */
     @SuppressLint("MissingInflatedId")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,6 +57,7 @@ public class ContactFilter extends AppCompatActivity {
         ImageButton filterButton = findViewById(R.id.filter_button);
         TextView main_title = findViewById(R.id.main_title);
         filterButton.setOnClickListener(view -> {
+            // show the popup menu
             PopupMenu popup = new PopupMenu(this, filterButton);
             popup.getMenu().add("Blocked Numbers");
             popup.getMenu().add("Contact");
@@ -64,21 +66,25 @@ public class ContactFilter extends AppCompatActivity {
 
             popup.setOnMenuItemClickListener(item -> {
                 if(item.getTitle().equals("Blocked Numbers")){
+                    // switch to blocked numbers page
                     main_title.setText("Blocked Numbers");
                     showBlockNumbers();
                     return true;
                 }
                 if(item.getTitle().equals("Contact")){
+                    // switch to Contact page
                     main_title.setText("Contact");
                     populateList();
                     return true;
                 }
                 if(item.getTitle().equals("Contact Blocked Numbers")){
+                    // switch to Contact Blocked Numbers page
                     main_title.setText("Contact Blocked Numbers");
                     showBlockContactNumbers();
                     return true;
                 }
                 if(item.getTitle().equals("Star Numbers")){
+                    // switch to Star Numbers page
                     main_title.setText("Star Numbers");
                     showStarNumbers();
                     return true;
@@ -93,6 +99,9 @@ public class ContactFilter extends AppCompatActivity {
         findViewById(R.id.back_arrow).setOnClickListener(v -> finish());
     }
 
+    /**
+     * Populate the contact list
+     */
     @SuppressLint("Range")
     private void populateList(){
        Map<String, Boolean> blockNumbers = new HashMap<>();
@@ -111,6 +120,7 @@ public class ContactFilter extends AppCompatActivity {
            }
        }
 
+       // get the contact list
         ContentResolver cr = getContentResolver();
         Cursor cur = cr.query(ContactsContract.Contacts.CONTENT_URI, null, null,
                 null, ContactsContract.Contacts.DISPLAY_NAME + " COLLATE NOCASE ASC");
@@ -120,6 +130,7 @@ public class ContactFilter extends AppCompatActivity {
             while (cur.moveToNext()) {
                 @SuppressLint("Range") String id = cur.getString(cur.getColumnIndex(ContactsContract.Contacts._ID));
 
+                // check if the contact has phone numbers
                 if (Integer.parseInt(cur.getString(
                         cur.getColumnIndex(ContactsContract.Contacts.HAS_PHONE_NUMBER))) > 0) {
                     Cursor nCur = cr.query(
@@ -128,7 +139,7 @@ public class ContactFilter extends AppCompatActivity {
                             ContactsContract.CommonDataKinds.Phone.CONTACT_ID +" = ?",
                             new String[]{id}, null);
 
-                    boolean isBlocked = false;
+                    boolean isBlocked = false; // check if the number is blocked, if so, skip it
                     // retrieve other numbers for the same contact
                     while (nCur.moveToNext()) {
                         number = nCur.getString(nCur.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)).replaceAll("[^0-9]","");
@@ -141,9 +152,10 @@ public class ContactFilter extends AppCompatActivity {
 
                     nCur.close();
 
-                    if(isBlocked)
+                    if(isBlocked) // if the number is blocked, skip it
                         continue;
 
+                    // create a card view to display the number and name
                     com.google.android.material.card.MaterialCardView card =
                             new com.google.android.material.card.MaterialCardView(
                                     ContactFilter.this);
@@ -169,7 +181,7 @@ public class ContactFilter extends AppCompatActivity {
                     starbutton.setImageResource(R.drawable.outline_kid_star_24);
                     starbutton.setBackgroundColor(android.graphics.Color.TRANSPARENT);
                     starbutton.setPadding(15,0,0,0);
-                    final boolean[] isStarred = {false};
+                    final boolean[] isStarred = {false}; // check if the number is starred, if so, set the star button to filled
 
 
                     String blocknumber =number;
@@ -178,6 +190,7 @@ public class ContactFilter extends AppCompatActivity {
                     String starNumber =number;
                     String starName = name;
 
+                    // check if the number is starred
                     JSONArray starNumbers = getStarNumbers("star_numbers");
                     for(int i = 0; i < starNumbers.length(); i++){
                         try{
@@ -205,12 +218,14 @@ public class ContactFilter extends AppCompatActivity {
 
                     starbutton.setOnClickListener(view -> {
                         if(isStarred[0]){
-                            saveStarNumber("star_numbers", starNumber, starName);
-                            starbutton.setImageResource(R.drawable.filled_kid_star_24);
-                            isStarred[0] = false;
-                        }else{
+                            // delete the star number
                             deleteStarNumber("star_numbers", starNumber);
                             starbutton.setImageResource(R.drawable.outline_kid_star_24);
+                            isStarred[0] = false;
+                        }else{
+                            // save the star number
+                            saveStarNumber("star_numbers", starNumber, starName);
+                            starbutton.setImageResource(R.drawable.filled_kid_star_24);
                             isStarred[0] = true;
                         }
 
@@ -243,10 +258,15 @@ public class ContactFilter extends AppCompatActivity {
         }
 
     }
+
+    /**
+     * Show the blocked numbers
+     */
     private void showBlockNumbers(){
         LinearLayout container = findViewById(R.id.contact_container);
         container.removeAllViews();
 
+        // get the blocked numbers from shared preferences
         JSONArray blockedNumbersArray = getBlockNumbers("blocked_numbers");
 
         if(blockedNumbersArray.length() == 0)
@@ -261,9 +281,12 @@ public class ContactFilter extends AppCompatActivity {
         for(int i = 0; i < blockedNumbersArray.length(); i++)
         {
             try{
+                // get the number and scam type from the json object
                 JSONObject document = blockedNumbersArray.getJSONObject(i);
                 String number = document.getString("phoneNumber");
                 String scamType = document.getString("scamType");
+
+                // create a card view to display the number and scam type
                 com.google.android.material.card.MaterialCardView card =
                         new com.google.android.material.card.MaterialCardView(
                                 ContactFilter.this);
@@ -282,6 +305,7 @@ public class ContactFilter extends AppCompatActivity {
                 phoneName.setText(scamType);
                 phoneName.setTextSize(18);
 
+                // create a button to unblock the number
                 Button unblockButton = new Button(ContactFilter.this);
                 unblockButton.setText("Unblock");
 
@@ -313,10 +337,14 @@ public class ContactFilter extends AppCompatActivity {
 
         }
 
+    /**
+     * Show the contact blocked numbers
+     */
     private void showBlockContactNumbers(){
         LinearLayout container = findViewById(R.id.contact_container);
         container.removeAllViews();
 
+        // get the blocked numbers from shared preferences
         JSONArray blockedContactNumbersArray = getBlockNumbers("blocked_contact_numbers");
         if(blockedContactNumbersArray.length() == 0){
             TextView text = new TextView(ContactFilter.this);
@@ -328,9 +356,11 @@ public class ContactFilter extends AppCompatActivity {
         for(int i = 0; i < blockedContactNumbersArray.length(); i++)
         {
             try {
+                // get the number and name from the json object
                 JSONObject document = blockedContactNumbersArray.getJSONObject(i);
                 String number = document.getString("phoneNumber");
                 String name = document.getString("name");
+                // create a card view to display the number and name
                 com.google.android.material.card.MaterialCardView card =
                         new com.google.android.material.card.MaterialCardView(
                                 ContactFilter.this);
@@ -348,6 +378,7 @@ public class ContactFilter extends AppCompatActivity {
                 phoneName.setText(name);
                 phoneName.setTextSize(18);
 
+                // create a button to unblock the number
                 Button unblockButton = new Button(ContactFilter.this);
                 unblockButton.setText("Unblock");
                 unblockButton.setOnClickListener(view -> {
@@ -377,10 +408,14 @@ public class ContactFilter extends AppCompatActivity {
 
     }
 
+    /**
+     * Show the star numbers
+     */
     private void showStarNumbers(){
         LinearLayout container = findViewById(R.id.contact_container);
         container.removeAllViews();
 
+        // get the star numbers from shared preferences
         JSONArray StarNumbersArray = getStarNumbers("star_numbers");
         if(StarNumbersArray.length() == 0){
             TextView text = new TextView(ContactFilter.this);
@@ -392,9 +427,11 @@ public class ContactFilter extends AppCompatActivity {
         for(int i = 0; i < StarNumbersArray.length(); i++)
         {
             try {
+                // get the number and name from the json object
                 JSONObject document = StarNumbersArray.getJSONObject(i);
                 String number = document.getString("phoneNumber");
                 String name = document.getString("name");
+                // create a card view to display the number and name
                 com.google.android.material.card.MaterialCardView card =
                         new com.google.android.material.card.MaterialCardView(
                                 ContactFilter.this);
@@ -499,7 +536,11 @@ public class ContactFilter extends AppCompatActivity {
         sharedPreferences.edit().putString(key, NewBlockNumbers.toString()).apply();
     }
 
-
+    /**
+     * Get the star numbers from shared preferences
+     * @param key
+     * @return
+     */
     private JSONArray getStarNumbers(String key){
         String json = sharedPreferences.getString(key, null);
         if(json != null) {
@@ -513,6 +554,12 @@ public class ContactFilter extends AppCompatActivity {
         return new JSONArray();
     }
 
+    /**
+     * Save the star number to shared preferences
+     * @param key
+     * @param number
+     * @param name
+     */
     private void saveStarNumber(String key, String number, String name){
         number = number.replaceAll("[^0-9]","");
 
@@ -532,6 +579,11 @@ public class ContactFilter extends AppCompatActivity {
 
     }
 
+    /**
+     * Delete the star number from shared preferences
+     * @param key
+     * @param number
+     */
     private void deleteStarNumber(String key, String number){
         JSONArray StarNumbers = getStarNumbers(key);
         JSONArray NewStarNumbers = new JSONArray();
