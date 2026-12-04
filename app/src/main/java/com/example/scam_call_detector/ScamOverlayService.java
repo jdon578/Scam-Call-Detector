@@ -14,7 +14,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.IBinder;
 import android.provider.Settings;
-import android.telephony.PhoneStateListener;
 import android.telephony.TelephonyCallback;
 import android.telephony.TelephonyManager;
 import android.util.Log;
@@ -26,34 +25,39 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 
-import androidx.annotation.RequiresApi;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
-import com.google.firebase.Firebase;
-import com.google.firebase.firestore.FirebaseFirestore;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.util.HashMap;
-import java.util.Map;
 
 public class ScamOverlayService extends Service {
 
     private WindowManager windowManager;
-
-    private FirebaseFirestore db;
     private View overlayView;
     private TelephonyManager telephonyManager;
     private TelephonyCallback telephonyCallback;
 
     private  String phoneNumber;
     private  String scamType;
-    private boolean activeState = false;
-    private SharedPreferences sharedPreferences;
+    private boolean activeState = false; // to check if the call is active, if not, stop the service
+    private SharedPreferences sharedPreferences; // store the block numbers locally
 
+    /**
+     * Called by the system every time a client explicitly starts the service
+     * @param intent The Intent supplied to {@link android.content.Context#startService},
+     * as given.  This may be null if the service is being restarted after
+     * its process has gone away, and it had previously returned anything
+     * except {@link #START_STICKY_COMPATIBILITY}.
+     * @param flags Additional data about this start request.
+     * @param startId A unique integer representing this specific request to
+     * start.  Use with {@link #stopSelfResult(int)}.
+     *
+     * @return
+     */
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) {
@@ -62,34 +66,25 @@ public class ScamOverlayService extends Service {
         }
          phoneNumber = intent.getStringExtra("phoneNumber");
          scamType = intent.getStringExtra("scamType");
-
-        //showOverlay(phoneNumber, scamType);
-//        db = FirebaseFirestore.getInstance();
-//        db.collection("blocked_numbers")
-//            .whereEqualTo("phoneNumber", phoneNumber)
-//                .get()
-//                .addOnCompleteListener(task -> {
-//                    if (task.isSuccessful()) {
-//                        if(!task.getResult().isEmpty()){
-//                            Log.d("IncomeCall", "Blocked number found");
-//                            showNotification(phoneNumber,scamType);
-//                            stopSelf();
-//                            return;
-//                        }
-//                    }
-//                    registerCallStateListener();
-//                        });
-
         registerCallStateListener();
         return START_NOT_STICKY;
     }
 
+    /**
+     * Show the overlay on the screen when the suspicious number is called
+     * @param phoneNumber
+     * @param scamType
+     */
     private void showOverlay(String phoneNumber, String scamType) {
+        // check if the overlay permission is granted
         if (!Settings.canDrawOverlays(this)) {
             stopSelf();
             return;
         }
+        //remove the overlay if it exists
         removeOverlay();
+
+        // create the overlay view
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
 
         LinearLayout layout = new LinearLayout(this);
@@ -120,29 +115,11 @@ public class ScamOverlayService extends Service {
         botton.setText("Block this caller");
         botton.setBackgroundColor(Color.RED);
         botton.setTextColor(Color.WHITE);
+        //save the block number to the shared preferences when the button is clicked
         botton.setOnClickListener(v -> {
-//            db = FirebaseFirestore.getInstance();
-//            Map<String, Object> block_numbers = new HashMap<>();
-//            block_numbers.put("phoneNumber", phoneNumber);
-//            block_numbers.put("scamType", scamType);
-//            db.collection("blocked_numbers")
-//                    .document()
-//                    .set(block_numbers)
-//                    .addOnCompleteListener(task->{
-//                        if(task.isSuccessful()){
-//                            Log.d("OverlayService", "write:onComplete");
-//                            removeOverlay();
-//                            stopSelf();
-//                        }
-//                        else{
-//                            Log.w("OverlayService", "write:onComplete:failed", task.getException());
-//                        }
-//                    });
             saveBlockNumber(phoneNumber, scamType);
             removeOverlay();
             stopSelf();
-
-
         });
 
         layout.addView(title);
@@ -161,27 +138,36 @@ public class ScamOverlayService extends Service {
         windowManager.addView(overlayView, params);
     }
 
+    /**
+     * Register the call state listener
+     */
     private void registerCallStateListener() {
         telephonyManager = (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
         telephonyCallback = new CallState();
         telephonyManager.registerTelephonyCallback(ContextCompat.getMainExecutor(this), telephonyCallback);
     }
 
+    /**
+     * Call state listener
+     */
     private class CallState extends TelephonyCallback implements TelephonyCallback.CallStateListener {
         @Override
         public void onCallStateChanged(int state) {
             Log.d("OverlayService", "call state = " + state);
+            // when call is ringing, show the overlay
             if (state == TelephonyManager.CALL_STATE_RINGING ) {
                 activeState = true;
                 showNotification(phoneNumber,scamType);
                 showOverlay(phoneNumber,scamType);
             }
+            // when call is answered, show the overlay
             else if( state == TelephonyManager.CALL_STATE_OFFHOOK ){
                 activeState = true;
                 if(overlayView == null){
                     showOverlay(phoneNumber,scamType);
                 }
             }
+            // when call has ended, stop the service
             else if (state == TelephonyManager.CALL_STATE_IDLE && activeState) {
                 activeState = false;
                 stopSelf();
@@ -189,6 +175,9 @@ public class ScamOverlayService extends Service {
         }
     }
 
+    /**
+     * Remove the overlay view
+     */
     private void removeOverlay() {
         if (windowManager != null && overlayView != null) {
             try {
@@ -200,6 +189,9 @@ public class ScamOverlayService extends Service {
         }
     }
 
+    /**
+     * Called by the system to notify a Service that it is no longer used and is being removed.
+     */
     @Override
     public void onDestroy() {
         removeOverlay();
@@ -213,6 +205,11 @@ public class ScamOverlayService extends Service {
     @Override
     public IBinder onBind(Intent intent) { return null; }
 
+    /**
+     * Show the notification when the suspicious number is called
+     * @param phoneNumber
+     * @param scamType
+     */
     public void showNotification(String phoneNumber, String scamType){
         NotificationManager manager = getSystemService (NotificationManager.class);
         if(manager == null){
@@ -221,17 +218,18 @@ public class ScamOverlayService extends Service {
 
         String channelId = "scamAlert";
 
+        // create the notification channel
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(channelId, "Scam Call Alerts", NotificationManager.IMPORTANCE_HIGH);
             manager.createNotificationChannel(channel);
         }
-
+        //to check if the notification permission is granted
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
         {
             Log.w("IncomeCall", "Notification permission not granted");
             return;
         }
-
+        // create the notification
         Notification notification = new NotificationCompat.Builder(this, channelId)
                 .setSmallIcon(R.drawable.ic_report_foreground)
                 .setContentTitle("Phone number flagged as scam")
@@ -244,6 +242,11 @@ public class ScamOverlayService extends Service {
         NotificationManagerCompat.from(this).notify(phoneNumber.hashCode(), notification);
     }
 
+    /**
+     * Get the block numbers from the shared preferences
+     * @param key
+     * @return
+     */
     private JSONArray getBlockNumbers(String key){
         String json = sharedPreferences.getString(key, null);
         if(json != null) {
@@ -257,6 +260,11 @@ public class ScamOverlayService extends Service {
         return new JSONArray();
     }
 
+    /**
+     * Save the block number to the shared preferences
+     * @param number
+     * @param type
+     */
     private void saveBlockNumber(String number, String type){
         sharedPreferences = getSharedPreferences("MyPrefs", MODE_PRIVATE);
         String key = "blocked_numbers";
