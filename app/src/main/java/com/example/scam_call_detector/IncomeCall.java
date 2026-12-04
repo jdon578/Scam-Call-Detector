@@ -126,11 +126,6 @@ public class IncomeCall extends CallScreeningService {
             acceptCall(callDetails);
             checkScamTypeFromVerified(phoneNumber,numbers);
 
-
-            db.collection("incoming_calls")
-                    .document()
-                    .set(phone_numbers);
-
             List<String> inComingNumbers = Arrays.asList( incomeNumber,IncomeNumberWith1, IncomeNumberWithOut1);
 
         }

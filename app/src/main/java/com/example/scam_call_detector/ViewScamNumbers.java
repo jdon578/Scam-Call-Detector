@@ -44,7 +44,7 @@ public class ViewScamNumbers extends AppCompatActivity {
 
     // get all scam numbers and the info from the firestore database
     public void getAllNumbers() {
-        db.collection("phone_numbers")
+        db.collection("verified_numbers")
                 .get()
                 .addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
                     @Override
@@ -84,19 +84,19 @@ public class ViewScamNumbers extends AppCompatActivity {
                                 numberTypeText.setTextSize(18);
 
                                 TextView locationText  = new TextView(ViewScamNumbers.this);
-                                locationText .setText("location: " + location);
+                                locationText .setText("Location: " + location);
                                 locationText .setTextSize(18);
 
                                 TextView otherText  = new TextView(ViewScamNumbers.this);
-                                otherText.setText("other: " + other);
+                                otherText.setText("Other: " + other);
                                 otherText.setTextSize(18);
 
                                 TextView statusText  = new TextView(ViewScamNumbers.this);
-                                statusText.setText("status: " + status);
+                                statusText.setText("Status: " + status);
                                 statusText.setTextSize(18);
 
                                 TextView globalStatusText  = new TextView(ViewScamNumbers.this);
-                                globalStatusText.setText("global status: " + globalStatus);
+                                globalStatusText.setText("Global Status: " + globalStatus);
                                 globalStatusText.setTextSize(18);
 
                                 layout.addView(phoneText);

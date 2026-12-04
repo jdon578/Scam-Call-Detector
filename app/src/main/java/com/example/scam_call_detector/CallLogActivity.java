@@ -310,6 +310,9 @@ public class CallLogActivity extends AppCompatActivity {
         phoneNumber = phoneNumber.replaceAll("[^0-9]", "");
         // MAKE SURE PHONE NUMBERS ARE STANDARDIZED - NO 1 AT BEGINNING SO EVERYTHING CAN BE CHECKED CORRECTLY
         // OR CHECK BACKWARDS, SO THAT 1 DOESNT HAVE TO BE CHECKED
+        if(phoneNumber.length() == 10){
+            phoneNumber = "1" + phoneNumber;
+        }
         Log.e(TAG, "New Phone Number: " + phoneNumber);
         String number = "";
         String name = "";
