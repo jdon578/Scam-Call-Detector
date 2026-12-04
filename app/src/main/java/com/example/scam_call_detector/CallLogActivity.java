@@ -306,9 +306,11 @@ public class CallLogActivity extends AppCompatActivity {
     // get contact info
     @SuppressLint("Range")
     public String getContact(String phoneNumber) {
+        Log.e(TAG, "Initial Phone Number: " + phoneNumber);
         phoneNumber = phoneNumber.replaceAll("[^0-9]", "");
         // MAKE SURE PHONE NUMBERS ARE STANDARDIZED - NO 1 AT BEGINNING SO EVERYTHING CAN BE CHECKED CORRECTLY
         // OR CHECK BACKWARDS, SO THAT 1 DOESNT HAVE TO BE CHECKED
+        Log.e(TAG, "New Phone Number: " + phoneNumber);
         String number = "";
         String name = "";
         ContentResolver cr = getContentResolver();
@@ -330,7 +332,18 @@ public class CallLogActivity extends AppCompatActivity {
                     while (nCur.moveToNext()) {
                         number = nCur.getString(nCur.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)).replaceAll("[^0-9]", "");
                         name = nCur.getString(nCur.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME));
+                        Log.e(TAG, "Checking Phone Number: " + number);
+                        if(number.length() == 10){
+                            number = "1" + number;
+                            Log.e(TAG, "Number Length = 10: " + number);
+                            if(number.equals(phoneNumber)){
+                                Log.e(TAG, "Phone Number Found: " + number);
+                                nCur.close();
+                                return name;
+                            }
+                        }
                         if(number.equals(phoneNumber)){
+                            Log.e(TAG, "Phone Number Found: " + number);
                             nCur.close();
                             return name;
                         }

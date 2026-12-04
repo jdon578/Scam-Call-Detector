@@ -113,7 +113,7 @@ public class ContactFilter extends AppCompatActivity {
 
         ContentResolver cr = getContentResolver();
         Cursor cur = cr.query(ContactsContract.Contacts.CONTENT_URI, null, null,
-                null, ContactsContract.Contacts.DISPLAY_NAME + " ASC");
+                null, ContactsContract.Contacts.DISPLAY_NAME + " COLLATE NOCASE ASC");
         if (cur.getCount() > 0) {
             String number = null;
             String name = null;
