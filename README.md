@@ -146,7 +146,7 @@ Scam-Call-Detector/
 This project uses the following external resources:
 
 ### External API
-- **ScamSearch API** – Used to search for reported scam phone numbers and retrieve scam types.
+- **[ScamSearch API](https://scamsearch.io/)** – Used to search for reported scam phone numbers and retrieve scam types.
 
 ### Libraries
 - **[Google libphonenumber](https://github.com/google/libphonenumber)** (Version 9.0.40) – Used to validate and process phone numbers.
