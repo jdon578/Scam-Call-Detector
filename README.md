@@ -44,19 +44,28 @@ The app provides several features to help users protect themselves from unwanted
 3. Select **Open** and choose the downloaded `Scam-Call-Detector` folder.
 
 4. Choose one of the following options:
+
    **Option A: Using an Android Emulator**
 
-    - Open `Device Manager`
-    - Create a `Virtual Device`
-    - Select the `Google Play Intel x86_64 Atom System Image (API 37)`.
-    - Start the Android emulator.
+   - Open `Device Manager`
+   - Create a `Virtual Device`
+   - Select the `Google Play Intel x86_64 Atom System Image (API 37)`.
+   - Start the Android emulator.
 
    **Option B: Using an Android Device**
 
-    - Open `Device Manager`
-    - Create a `Virtual Device`
-    - Select the `Google Play Intel x86_64 Atom System Image (API 37)`.
-    - Start the Android emulator.
+   - On the device, open the Settings app, select Developer options, and enable Wireless debugging.
+   - Choose one of the following connection methods:
+
+     **Option A: Using USB**
+     - Enable **USB debugging**.
+     - Connect your device to your computer using a USB cable.
+
+     **Option B: Using Wi-Fi**
+     - Open Android Studio and select **Pair Devices Using Wi-Fi** from the run configurations menu.
+     - A pairing dialog will appear in Android Studio.
+     - Follow the instructions to pair your device.
+     - After pairing, you can deploy your app to your device.
       
 5. Select your emulator or connected Android phone in Android Studio.
 
